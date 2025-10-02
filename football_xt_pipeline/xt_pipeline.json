@@ -1,0 +1,644 @@
+{
+  "components": {
+    "comp-derive-actions": {
+      "executorLabel": "exec-derive-actions",
+      "inputDefinitions": {
+        "parameters": {
+          "bq_table": {
+            "parameterType": "STRING"
+          },
+          "gcs_events": {
+            "parameterType": "STRING"
+          },
+          "gcs_out_actions": {
+            "parameterType": "STRING"
+          },
+          "grid_nx": {
+            "defaultValue": 12.0,
+            "isOptional": true,
+            "parameterType": "NUMBER_INTEGER"
+          },
+          "grid_ny": {
+            "defaultValue": 8.0,
+            "isOptional": true,
+            "parameterType": "NUMBER_INTEGER"
+          }
+        }
+      },
+      "outputDefinitions": {
+        "parameters": {
+          "Output": {
+            "parameterType": "NUMBER_INTEGER"
+          }
+        }
+      }
+    },
+    "comp-evaluate-xt": {
+      "executorLabel": "exec-evaluate-xt",
+      "inputDefinitions": {
+        "parameters": {
+          "bq_out_table": {
+            "parameterType": "STRING"
+          },
+          "gcs_actions": {
+            "parameterType": "STRING"
+          },
+          "gcs_xt_npy": {
+            "parameterType": "STRING"
+          },
+          "grid_nx": {
+            "defaultValue": 12.0,
+            "isOptional": true,
+            "parameterType": "NUMBER_INTEGER"
+          }
+        }
+      },
+      "outputDefinitions": {
+        "parameters": {
+          "Output": {
+            "parameterType": "NUMBER_DOUBLE"
+          }
+        }
+      }
+    },
+    "comp-fit-transition-model": {
+      "executorLabel": "exec-fit-transition-model",
+      "inputDefinitions": {
+        "parameters": {
+          "gcs_actions": {
+            "parameterType": "STRING"
+          },
+          "gcs_out_P": {
+            "parameterType": "STRING"
+          },
+          "gcs_out_R": {
+            "parameterType": "STRING"
+          },
+          "grid_nx": {
+            "defaultValue": 12.0,
+            "isOptional": true,
+            "parameterType": "NUMBER_INTEGER"
+          },
+          "grid_ny": {
+            "defaultValue": 8.0,
+            "isOptional": true,
+            "parameterType": "NUMBER_INTEGER"
+          },
+          "laplace_alpha": {
+            "defaultValue": 1.0,
+            "isOptional": true,
+            "parameterType": "NUMBER_DOUBLE"
+          }
+        }
+      },
+      "outputDefinitions": {
+        "parameters": {
+          "Output": {
+            "parameterType": "STRING"
+          }
+        }
+      }
+    },
+    "comp-normalize-events": {
+      "executorLabel": "exec-normalize-events",
+      "inputDefinitions": {
+        "parameters": {
+          "bq_table": {
+            "parameterType": "STRING"
+          },
+          "gcs_out_events": {
+            "parameterType": "STRING"
+          },
+          "gcs_raw_prefix": {
+            "parameterType": "STRING"
+          }
+        }
+      },
+      "outputDefinitions": {
+        "parameters": {
+          "Output": {
+            "parameterType": "NUMBER_INTEGER"
+          }
+        }
+      }
+    },
+    "comp-solve-xt-surface": {
+      "executorLabel": "exec-solve-xt-surface",
+      "inputDefinitions": {
+        "parameters": {
+          "gamma": {
+            "defaultValue": 1.0,
+            "isOptional": true,
+            "parameterType": "NUMBER_DOUBLE"
+          },
+          "gcs_P": {
+            "parameterType": "STRING"
+          },
+          "gcs_R": {
+            "parameterType": "STRING"
+          },
+          "gcs_out_xt_npy": {
+            "parameterType": "STRING"
+          },
+          "gcs_out_xt_parquet": {
+            "parameterType": "STRING"
+          },
+          "grid_nx": {
+            "defaultValue": 12.0,
+            "isOptional": true,
+            "parameterType": "NUMBER_INTEGER"
+          },
+          "grid_ny": {
+            "defaultValue": 8.0,
+            "isOptional": true,
+            "parameterType": "NUMBER_INTEGER"
+          },
+          "max_iter": {
+            "defaultValue": 5000.0,
+            "isOptional": true,
+            "parameterType": "NUMBER_INTEGER"
+          },
+          "tol": {
+            "defaultValue": 1e-06,
+            "isOptional": true,
+            "parameterType": "NUMBER_DOUBLE"
+          }
+        }
+      },
+      "outputDefinitions": {
+        "parameters": {
+          "Output": {
+            "parameterType": "STRING"
+          }
+        }
+      }
+    },
+    "comp-write-actions-with-threat": {
+      "executorLabel": "exec-write-actions-with-threat",
+      "inputDefinitions": {
+        "parameters": {
+          "bq_out_table": {
+            "parameterType": "STRING"
+          },
+          "gcs_actions": {
+            "parameterType": "STRING"
+          },
+          "gcs_out_parquet": {
+            "parameterType": "STRING"
+          },
+          "gcs_xt_npy": {
+            "parameterType": "STRING"
+          }
+        }
+      },
+      "outputDefinitions": {
+        "parameters": {
+          "Output": {
+            "parameterType": "NUMBER_INTEGER"
+          }
+        }
+      }
+    }
+  },
+  "defaultPipelineRoot": "{PIPELINE_ROOT}",
+  "deploymentSpec": {
+    "executors": {
+      "exec-derive-actions": {
+        "container": {
+          "args": [
+            "--executor_input",
+            "{{$}}",
+            "--function_to_execute",
+            "derive_actions"
+          ],
+          "command": [
+            "sh",
+            "-c",
+            "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip || python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1 python3 -m pip install --quiet --no-warn-script-location 'kfp==2.5.0' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"'  &&  python3 -m pip install --quiet --no-warn-script-location 'pandas' 'numpy' 'pyarrow' 'google-cloud-storage' 'google-cloud-bigquery' && \"$0\" \"$@\"\n",
+            "sh",
+            "-ec",
+            "program_path=$(mktemp -d)\n\nprintf \"%s\" \"$0\" > \"$program_path/ephemeral_component.py\"\n_KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         \"$program_path/ephemeral_component.py\"                         \"$@\"\n",
+            "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import *\n\ndef derive_actions(\n    gcs_events: str,                   # gs://.../processed/events.parquet\n    gcs_out_actions: str,              # gs://.../processed/actions.parquet\n    bq_table: str,                     # project.dataset.actions\n    grid_nx: int = 12,\n    grid_ny: int = 8,\n) -> int:\n    import numpy as np, pandas as pd\n    from google.cloud import storage, bigquery\n\n    # Read events from GCS\n    bucket = gcs_events.split(\"/\")[2]\n    path = \"/\".join(gcs_events.split(\"/\")[3:])\n    df = pd.read_parquet(f\"gs://{bucket}/{path}\")\n\n    # Keep passes, carries, shots\n    df = df[df[\"type\"].isin([\"Pass\",\"Carry\",\"Shot\"])].copy()\n\n    # Grid helpers\n    def to_cell(x, y):\n        cx = np.minimum(grid_nx-1, (x / (120/grid_nx)).astype(int))\n        cy = np.minimum(grid_ny-1, (y / (80/grid_ny)).astype(int))\n        return cx, cy\n\n    df[\"sx\"], df[\"sy\"] = to_cell(df[\"x\"], df[\"y\"])\n    has_end = df[\"ex\"].notna() & df[\"ey\"].notna()\n    df.loc[has_end, [\"ex_cell\",\"ey_cell\"]] = np.vstack(to_cell(df.loc[has_end, \"ex\"], df.loc[has_end, \"ey\"])).T\n    df[\"ex_cell\"] = df[\"ex_cell\"].fillna(df[\"sx\"]).astype(int)\n    df[\"ey_cell\"] = df[\"ey_cell\"].fillna(df[\"sy\"]).astype(int)\n\n    df[\"s_idx\"] = df[\"sy\"]*grid_nx + df[\"sx\"]\n    df[\"e_idx\"] = df[\"ey_cell\"]*grid_nx + df[\"ex_cell\"]\n\n    # Save & load to BQ\n    tmp=\"/tmp/actions.parquet\"; df.to_parquet(tmp, index=False)\n    storage.Client().bucket(gcs_out_actions.split(\"/\")[2]).blob(\"/\".join(gcs_out_actions.split(\"/\")[3:])).upload_from_filename(tmp)\n\n    # BEFORE\n# bq = bigquery.Client()\n\n    # AFTER \u2014 derive the project from the fully-qualified table name you already pass in\n    table_proj = bq_table.split('.')[0]           # e.g., \"xt-12345\" from \"xt-12345.football.events\"\n    bq = bigquery.Client(project=table_proj, location=\"US\")\n\n\n    bq.load_table_from_dataframe(df, bq_table).result()\n    return len(df)\n\n"
+          ],
+          "image": "python:3.11"
+        }
+      },
+      "exec-evaluate-xt": {
+        "container": {
+          "args": [
+            "--executor_input",
+            "{{$}}",
+            "--function_to_execute",
+            "evaluate_xt"
+          ],
+          "command": [
+            "sh",
+            "-c",
+            "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip || python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1 python3 -m pip install --quiet --no-warn-script-location 'kfp==2.5.0' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"'  &&  python3 -m pip install --quiet --no-warn-script-location 'pandas' 'numpy' 'pyarrow' 'gcsfs' 'google-cloud-bigquery' 'google-cloud-storage' 'scikit-learn' && \"$0\" \"$@\"\n",
+            "sh",
+            "-ec",
+            "program_path=$(mktemp -d)\n\nprintf \"%s\" \"$0\" > \"$program_path/ephemeral_component.py\"\n_KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         \"$program_path/ephemeral_component.py\"                         \"$@\"\n",
+            "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import *\n\ndef evaluate_xt(\n    gcs_actions: str, gcs_xt_npy: str, bq_out_table: str, grid_nx: int = 12\n) -> float:\n    # imports INSIDE the function (lightweight component requirement)\n    import os, tempfile\n    import numpy as np, pandas as pd\n    from google.cloud import storage, bigquery\n    from sklearn.linear_model import LinearRegression\n\n    # ---- read inputs ----\n    # actions parquet (needs gcsfs)\n    bucket = gcs_actions.split(\"/\")[2]; path=\"/\".join(gcs_actions.split(\"/\")[3:])\n    actions = pd.read_parquet(f\"gs://{bucket}/{path}\")\n\n    # xt surface\n    b2=gcs_xt_npy.split(\"/\")[2]; p2=\"/\".join(gcs_xt_npy.split(\"/\")[3:])\n    tmp=tempfile.NamedTemporaryFile(delete=False).name\n    storage.Client().bucket(b2).blob(p2).download_to_filename(tmp)\n    V = np.load(tmp)\n\n    # compute threat added\n    actions[\"e_idx\"] = actions[\"e_idx\"].astype(int)\n    actions[\"s_idx\"] = actions[\"s_idx\"].astype(int)\n    actions[\"threat_added\"] = V[actions[\"e_idx\"]] - V[actions[\"s_idx\"]]\n\n    match_team = actions.groupby([\"match_id\",\"team\"], dropna=False).agg(\n        threat_added=(\"threat_added\",\"sum\"),\n        xg_sum=(\"xg\",\"sum\")\n    ).reset_index()\n\n    # ---- write to BigQuery in YOUR project ----\n    # Force project: parse from fully-qualified table name \"project.dataset.table\"\n    table_proj = bq_out_table.split(\".\")[0]          # -> xt-12345\n    # Some libs use env vars to pick default project; set both for safety\n    os.environ[\"GOOGLE_CLOUD_PROJECT\"] = table_proj\n    os.environ[\"GCLOUD_PROJECT\"] = table_proj\n\n    bq = bigquery.Client(project=table_proj, location=\"US\")\n    job_cfg = bigquery.LoadJobConfig(write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE)\n    bq.load_table_from_dataframe(match_team, bq_out_table, job_config=job_cfg).result()\n\n    # simple metric\n    mt = match_team.dropna(subset=[\"xg_sum\"]).copy()\n    if len(mt) >= 3:\n        r2 = LinearRegression().fit(mt[[\"threat_added\"]].values, mt[\"xg_sum\"].values).score(\n            mt[[\"threat_added\"]].values, mt[\"xg_sum\"].values\n        )\n    else:\n        r2 = 0.0\n    return float(r2)\n\n"
+          ],
+          "image": "python:3.11"
+        }
+      },
+      "exec-fit-transition-model": {
+        "container": {
+          "args": [
+            "--executor_input",
+            "{{$}}",
+            "--function_to_execute",
+            "fit_transition_model"
+          ],
+          "command": [
+            "sh",
+            "-c",
+            "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip || python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1 python3 -m pip install --quiet --no-warn-script-location 'kfp==2.5.0' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"'  &&  python3 -m pip install --quiet --no-warn-script-location 'pandas' 'numpy' 'pyarrow' 'google-cloud-storage' && \"$0\" \"$@\"\n",
+            "sh",
+            "-ec",
+            "program_path=$(mktemp -d)\n\nprintf \"%s\" \"$0\" > \"$program_path/ephemeral_component.py\"\n_KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         \"$program_path/ephemeral_component.py\"                         \"$@\"\n",
+            "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import *\n\ndef fit_transition_model(\n    gcs_actions: str,              # gs://.../processed/actions.parquet\n    gcs_out_P: str,                # gs://.../models/P.npy\n    gcs_out_R: str,                # gs://.../models/R.npy\n    grid_nx: int = 12,\n    grid_ny: int = 8,\n    laplace_alpha: float = 1.0\n) -> str:\n    import numpy as np, pandas as pd\n    from google.cloud import storage\n\n    bucket = gcs_actions.split(\"/\")[2]\n    path = \"/\".join(gcs_actions.split(\"/\")[3:])\n    actions = pd.read_parquet(f\"gs://{bucket}/{path}\")\n\n    S = grid_nx*grid_ny\n    counts = np.zeros((S,S), dtype=np.float64)\n    for row in actions.itertuples(index=False):\n        counts[int(row.s_idx), int(row.e_idx)] += 1.0\n\n    # Laplace smoothing across each source state\n    counts += laplace_alpha\n    P = counts / counts.sum(axis=1, keepdims=True)\n\n    # Reward: mean xG of shots starting in the state (MVP)\n    # If you want: restrict to rows type==\"Shot\"\n    by_state = actions.groupby(\"s_idx\")[\"xg\"].mean().reindex(range(S)).fillna(0.0).to_numpy()\n    R = by_state.astype(np.float64)\n\n    # Save to GCS\n    def save_arr(uri, arr):\n        b = uri.split(\"/\")[2]; p=\"/\".join(uri.split(\"/\")[3:]); tmp=\"/tmp/_arr.npy\"\n        np.save(tmp, arr); storage.Client().bucket(b).blob(p).upload_from_filename(tmp)\n    save_arr(gcs_out_P, P); save_arr(gcs_out_R, R)\n    return f\"P:{gcs_out_P},R:{gcs_out_R}\"\n\n"
+          ],
+          "image": "python:3.11"
+        }
+      },
+      "exec-normalize-events": {
+        "container": {
+          "args": [
+            "--executor_input",
+            "{{$}}",
+            "--function_to_execute",
+            "normalize_events"
+          ],
+          "command": [
+            "sh",
+            "-c",
+            "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip || python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1 python3 -m pip install --quiet --no-warn-script-location 'kfp==2.5.0' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"'  &&  python3 -m pip install --quiet --no-warn-script-location 'pandas' 'numpy' 'pyarrow' 'google-cloud-storage' 'google-cloud-bigquery' && \"$0\" \"$@\"\n",
+            "sh",
+            "-ec",
+            "program_path=$(mktemp -d)\n\nprintf \"%s\" \"$0\" > \"$program_path/ephemeral_component.py\"\n_KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         \"$program_path/ephemeral_component.py\"                         \"$@\"\n",
+            "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import *\n\ndef normalize_events(\n    gcs_raw_prefix: str,            # e.g., gs://.../raw/\n    gcs_out_events: str,            # e.g., gs://.../processed/events.parquet\n    bq_table: str,                  # e.g., project.dataset.events\n) -> int:\n    import json, sys, os, datetime\n    import pandas as pd\n    from google.cloud import storage, bigquery\n\n    print(f\"[normalize_events] START {datetime.datetime.utcnow().isoformat()}Z\")\n    if not gcs_raw_prefix.endswith(\"/\"):\n        gcs_raw_prefix += \"/\"\n    bucket_name = gcs_raw_prefix.split(\"/\")[2]\n    prefix = \"/\".join(gcs_raw_prefix.split(\"/\")[3:])\n    print(f\"[normalize_events] bucket={bucket_name} prefix={prefix}\")\n\n    storage_client = storage.Client()\n    blobs = [b for b in storage_client.list_blobs(bucket_name, prefix=prefix)\n             if b.name.lower().endswith(\".json\")]\n    print(f\"[normalize_events] found JSON files: {len(blobs)}\")\n    if not blobs:\n        print(\"[normalize_events] WARNING: no JSON files under prefix.\")\n\n    def get_name(obj, field):\n        d = obj or {}\n        v = d.get(field)\n        # outcome fields are dicts like {\"id\":..., \"name\": \"...\"}\n        if isinstance(v, dict):\n            return v.get(\"name\")\n        return v\n\n    rows = []\n    for b in blobs:\n        try:\n            data = json.loads(b.download_as_bytes())\n        except Exception as e:\n            print(f\"[normalize_events] ERROR reading {b.name}: {e}\", file=sys.stderr)\n            continue\n\n        match_id = None\n        for ev in data:\n            match_id = ev.get(\"match_id\", match_id)\n            team   = (ev.get(\"team\") or {}).get(\"name\")\n            player = (ev.get(\"player\") or {}).get(\"name\")\n            typ    = (ev.get(\"type\") or {}).get(\"name\")\n            minute = ev.get(\"minute\")\n            second = ev.get(\"second\")\n\n            loc = ev.get(\"location\") or [None, None]\n            end_loc = (ev.get(\"pass\") or {}).get(\"end_location\") or (ev.get(\"carry\") or {}).get(\"end_location\")\n            x, y = (loc + [None, None])[:2]\n            ex, ey = ((end_loc + [None, None])[:2] if end_loc else (None, None))\n\n            shot = ev.get(\"shot\") or {}\n            xg = shot.get(\"statsbomb_xg\")\n\n            # ALWAYS coerce outcome to a string (or None)\n            outcome = (\n                get_name(ev.get(\"pass\"), \"outcome\")\n                or get_name(ev.get(\"carry\"), \"outcome\")\n                or get_name(shot, \"outcome\")\n            )\n\n            rows.append({\n                \"match_id\": match_id,\n                \"team\": team,\n                \"player\": player,\n                \"type\": typ,\n                \"minute\": minute,\n                \"second\": second,\n                \"x\": x, \"y\": y,\n                \"ex\": ex, \"ey\": ey,\n                \"xg\": xg,\n                \"outcome\": outcome\n            })\n\n    df = pd.DataFrame(rows)\n    print(f\"[normalize_events] raw df shape={df.shape}\")\n\n    if not df.empty:\n        # keep rows with on-ball location\n        df = df.dropna(subset=[\"x\",\"y\"]).copy()\n        # clip to pitch bounds\n        df[\"x\"] = pd.to_numeric(df[\"x\"], errors=\"coerce\").clip(0,120)\n        df[\"y\"] = pd.to_numeric(df[\"y\"], errors=\"coerce\").clip(0,80)\n        # enforce scalar dtypes\n        for c in [\"ex\",\"ey\",\"xg\"]:\n            df[c] = pd.to_numeric(df[c], errors=\"coerce\")\n        for c in [\"team\",\"player\",\"type\",\"outcome\"]:\n            df[c] = df[c].astype(\"string\")\n        for c in [\"minute\",\"second\",\"match_id\"]:\n            df[c] = pd.to_numeric(df[c], errors=\"coerce\").astype(\"Int64\")\n\n    # Write Parquet to GCS (even if empty\u2014to keep downstream happy)\n    out_bucket = gcs_out_events.split(\"/\")[2]\n    out_path = \"/\".join(gcs_out_events.split(\"/\")[3:])\n    tmp = \"/tmp/events.parquet\"\n    df.to_parquet(tmp, index=False)\n    storage.Client().bucket(out_bucket).blob(out_path).upload_from_filename(tmp)\n    print(f\"[normalize_events] wrote parquet to gs://{out_bucket}/{out_path}\")\n\n    # Load to BigQuery\n    # BEFORE\n# bq = bigquery.Client()\n\n    # AFTER \u2014 derive the project from the fully-qualified table name you already pass in\n    table_proj = bq_table.split('.')[0]           # e.g., \"xt-12345\" from \"xt-12345.football.events\"\n    bq = bigquery.Client(project=table_proj, location=\"US\")\n\n    schema = [\n        bigquery.SchemaField(\"match_id\",\"INT64\"),\n        bigquery.SchemaField(\"team\",\"STRING\"),\n        bigquery.SchemaField(\"player\",\"STRING\"),\n        bigquery.SchemaField(\"type\",\"STRING\"),\n        bigquery.SchemaField(\"minute\",\"INT64\"),\n        bigquery.SchemaField(\"second\",\"INT64\"),\n        bigquery.SchemaField(\"x\",\"FLOAT64\"),\n        bigquery.SchemaField(\"y\",\"FLOAT64\"),\n        bigquery.SchemaField(\"ex\",\"FLOAT64\"),\n        bigquery.SchemaField(\"ey\",\"FLOAT64\"),\n        bigquery.SchemaField(\"xg\",\"FLOAT64\"),\n        bigquery.SchemaField(\"outcome\",\"STRING\"),\n    ]\n    job_cfg = bigquery.LoadJobConfig(\n        schema=schema,\n        write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE,\n    )\n    bq.load_table_from_dataframe(df, bq_table, job_config=job_cfg).result()\n    print(f\"[normalize_events] loaded {len(df)} rows to {bq_table}\")\n    print(\"[normalize_events] DONE\")\n    return int(len(df))\n\n"
+          ],
+          "image": "python:3.11"
+        }
+      },
+      "exec-solve-xt-surface": {
+        "container": {
+          "args": [
+            "--executor_input",
+            "{{$}}",
+            "--function_to_execute",
+            "solve_xt_surface"
+          ],
+          "command": [
+            "sh",
+            "-c",
+            "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip || python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1 python3 -m pip install --quiet --no-warn-script-location 'kfp==2.5.0' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"'  &&  python3 -m pip install --quiet --no-warn-script-location 'numpy' 'google-cloud-storage' 'pandas' 'pyarrow' && \"$0\" \"$@\"\n",
+            "sh",
+            "-ec",
+            "program_path=$(mktemp -d)\n\nprintf \"%s\" \"$0\" > \"$program_path/ephemeral_component.py\"\n_KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         \"$program_path/ephemeral_component.py\"                         \"$@\"\n",
+            "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import *\n\ndef solve_xt_surface(\n    gcs_P: str, gcs_R: str, gcs_out_xt_npy: str, gcs_out_xt_parquet: str,\n    grid_nx: int = 12, grid_ny: int = 8, gamma: float = 1.0, tol: float = 1e-6, max_iter: int = 5000\n) -> str:\n    import numpy as np\n    from google.cloud import storage\n\n    def load_arr(uri):\n        import tempfile, os\n        b=uri.split(\"/\")[2]; p=\"/\".join(uri.split(\"/\")[3:])\n        tmp=tempfile.NamedTemporaryFile(delete=False).name\n        storage.Client().bucket(b).blob(p).download_to_filename(tmp)\n        return np.load(tmp, allow_pickle=True)\n    P = load_arr(gcs_P)\n    R = load_arr(gcs_R)\n\n    V = np.zeros_like(R)\n    for _ in range(max_iter):\n        V_new = R + gamma * P.dot(V)\n        if np.max(np.abs(V_new - V)) < tol:\n            V = V_new; break\n        V = V_new\n\n    # Save as .npy and grid parquet (for plotting in notebooks)\n    b_xt = gcs_out_xt_npy.split(\"/\")[2]; p_xt=\"/\".join(gcs_out_xt_npy.split(\"/\")[3:])\n    tmp=\"/tmp/xt.npy\"; np.save(tmp, V); storage.Client().bucket(b_xt).blob(p_xt).upload_from_filename(tmp)\n\n    import pandas as pd\n    grid = pd.DataFrame({\n        \"cell\": range(len(V)),\n        \"xt\": V,\n        \"x\": [i % grid_nx for i in range(len(V))],\n        \"y\": [i // grid_nx for i in range(len(V))],\n    })\n    b2=gcs_out_xt_parquet.split(\"/\")[2]; p2=\"/\".join(gcs_out_xt_parquet.split(\"/\")[3:])\n    tmp2=\"/tmp/xt_grid.parquet\"; grid.to_parquet(tmp2, index=False)\n    storage.Client().bucket(b2).blob(p2).upload_from_filename(tmp2)\n    return gcs_out_xt_parquet\n\n"
+          ],
+          "image": "python:3.11"
+        }
+      },
+      "exec-write-actions-with-threat": {
+        "container": {
+          "args": [
+            "--executor_input",
+            "{{$}}",
+            "--function_to_execute",
+            "write_actions_with_threat"
+          ],
+          "command": [
+            "sh",
+            "-c",
+            "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip || python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1 python3 -m pip install --quiet --no-warn-script-location 'kfp==2.5.0' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"'  &&  python3 -m pip install --quiet --no-warn-script-location 'pandas' 'numpy' 'pyarrow' 'gcsfs' 'google-cloud-storage' 'google-cloud-bigquery' && \"$0\" \"$@\"\n",
+            "sh",
+            "-ec",
+            "program_path=$(mktemp -d)\n\nprintf \"%s\" \"$0\" > \"$program_path/ephemeral_component.py\"\n_KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         \"$program_path/ephemeral_component.py\"                         \"$@\"\n",
+            "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import *\n\ndef write_actions_with_threat(\n    gcs_actions: str, gcs_xt_npy: str,\n    gcs_out_parquet: str, bq_out_table: str\n) -> int:\n    import numpy as np, pandas as pd, tempfile, os\n    from google.cloud import storage, bigquery\n\n    # Read actions\n    b = gcs_actions.split(\"/\")[2]; p=\"/\".join(gcs_actions.split(\"/\")[3:])\n    actions = pd.read_parquet(f\"gs://{b}/{p}\")\n\n    # Load xt\n    sb = gcs_xt_npy.split(\"/\")[2]; sp=\"/\".join(gcs_xt_npy.split(\"/\")[3:])\n    tmp = tempfile.NamedTemporaryFile(delete=False).name\n    storage.Client().bucket(sb).blob(sp).download_to_filename(tmp)\n    V = np.load(tmp)\n\n    # Compute threat\n    actions[\"s_idx\"] = actions[\"s_idx\"].astype(int)\n    actions[\"e_idx\"] = actions[\"e_idx\"].astype(int)\n    actions[\"threat_added\"] = V[actions[\"e_idx\"]] - V[actions[\"s_idx\"]]\n\n    # Save parquet\n    outb = gcs_out_parquet.split(\"/\")[2]; outp=\"/\".join(gcs_out_parquet.split(\"/\")[3:])\n    t2=\"/tmp/actions_with_threat.parquet\"; actions.to_parquet(t2, index=False)\n    storage.Client().bucket(outb).blob(outp).upload_from_filename(t2)\n\n    # Save BigQuery (force project from table name; US location)\n    proj = bq_out_table.split(\".\")[0]\n    bq = bigquery.Client(project=proj, location=\"US\")\n    bq.load_table_from_dataframe(actions, bq_out_table,\n                                 job_config=bigquery.LoadJobConfig(\n                                     write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE\n                                 )).result()\n    return int(len(actions))\n\n"
+          ],
+          "image": "python:3.11"
+        }
+      }
+    }
+  },
+  "pipelineInfo": {
+    "name": "football-xt"
+  },
+  "root": {
+    "dag": {
+      "tasks": {
+        "derive-actions": {
+          "cachingOptions": {
+            "enableCache": true
+          },
+          "componentRef": {
+            "name": "comp-derive-actions"
+          },
+          "dependentTasks": [
+            "normalize-events"
+          ],
+          "inputs": {
+            "parameters": {
+              "bq_table": {
+                "runtimeValue": {
+                  "constant": "{{$.inputs.parameters['pipelinechannel--project_id']}}.{{$.inputs.parameters['pipelinechannel--bq_dataset']}}.actions"
+                }
+              },
+              "gcs_events": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/processed/events.parquet"
+                }
+              },
+              "gcs_out_actions": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/processed/actions.parquet"
+                }
+              },
+              "grid_nx": {
+                "componentInputParameter": "grid_nx"
+              },
+              "grid_ny": {
+                "componentInputParameter": "grid_ny"
+              },
+              "pipelinechannel--bq_dataset": {
+                "componentInputParameter": "bq_dataset"
+              },
+              "pipelinechannel--bucket_data": {
+                "componentInputParameter": "bucket_data"
+              },
+              "pipelinechannel--project_id": {
+                "componentInputParameter": "project_id"
+              }
+            }
+          },
+          "taskInfo": {
+            "name": "derive-actions"
+          }
+        },
+        "evaluate-xt": {
+          "cachingOptions": {
+            "enableCache": true
+          },
+          "componentRef": {
+            "name": "comp-evaluate-xt"
+          },
+          "dependentTasks": [
+            "write-actions-with-threat"
+          ],
+          "inputs": {
+            "parameters": {
+              "bq_out_table": {
+                "runtimeValue": {
+                  "constant": "{{$.inputs.parameters['pipelinechannel--project_id']}}.{{$.inputs.parameters['pipelinechannel--bq_dataset']}}.eval_runs"
+                }
+              },
+              "gcs_actions": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/processed/actions.parquet"
+                }
+              },
+              "gcs_xt_npy": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/models/xt.npy"
+                }
+              },
+              "grid_nx": {
+                "componentInputParameter": "grid_nx"
+              },
+              "pipelinechannel--bq_dataset": {
+                "componentInputParameter": "bq_dataset"
+              },
+              "pipelinechannel--bucket_data": {
+                "componentInputParameter": "bucket_data"
+              },
+              "pipelinechannel--project_id": {
+                "componentInputParameter": "project_id"
+              }
+            }
+          },
+          "taskInfo": {
+            "name": "evaluate-xt"
+          }
+        },
+        "fit-transition-model": {
+          "cachingOptions": {
+            "enableCache": true
+          },
+          "componentRef": {
+            "name": "comp-fit-transition-model"
+          },
+          "dependentTasks": [
+            "derive-actions"
+          ],
+          "inputs": {
+            "parameters": {
+              "gcs_actions": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/processed/actions.parquet"
+                }
+              },
+              "gcs_out_P": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/models/P.npy"
+                }
+              },
+              "gcs_out_R": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/models/R.npy"
+                }
+              },
+              "grid_nx": {
+                "componentInputParameter": "grid_nx"
+              },
+              "grid_ny": {
+                "componentInputParameter": "grid_ny"
+              },
+              "pipelinechannel--bucket_data": {
+                "componentInputParameter": "bucket_data"
+              }
+            }
+          },
+          "taskInfo": {
+            "name": "fit-transition-model"
+          }
+        },
+        "normalize-events": {
+          "cachingOptions": {
+            "enableCache": true
+          },
+          "componentRef": {
+            "name": "comp-normalize-events"
+          },
+          "inputs": {
+            "parameters": {
+              "bq_table": {
+                "runtimeValue": {
+                  "constant": "{{$.inputs.parameters['pipelinechannel--project_id']}}.{{$.inputs.parameters['pipelinechannel--bq_dataset']}}.events"
+                }
+              },
+              "gcs_out_events": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/processed/events.parquet"
+                }
+              },
+              "gcs_raw_prefix": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/raw/"
+                }
+              },
+              "pipelinechannel--bq_dataset": {
+                "componentInputParameter": "bq_dataset"
+              },
+              "pipelinechannel--bucket_data": {
+                "componentInputParameter": "bucket_data"
+              },
+              "pipelinechannel--project_id": {
+                "componentInputParameter": "project_id"
+              }
+            }
+          },
+          "taskInfo": {
+            "name": "normalize-events"
+          }
+        },
+        "solve-xt-surface": {
+          "cachingOptions": {
+            "enableCache": true
+          },
+          "componentRef": {
+            "name": "comp-solve-xt-surface"
+          },
+          "dependentTasks": [
+            "fit-transition-model"
+          ],
+          "inputs": {
+            "parameters": {
+              "gamma": {
+                "componentInputParameter": "gamma"
+              },
+              "gcs_P": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/models/P.npy"
+                }
+              },
+              "gcs_R": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/models/R.npy"
+                }
+              },
+              "gcs_out_xt_npy": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/models/xt.npy"
+                }
+              },
+              "gcs_out_xt_parquet": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/models/xt_grid.parquet"
+                }
+              },
+              "grid_nx": {
+                "componentInputParameter": "grid_nx"
+              },
+              "grid_ny": {
+                "componentInputParameter": "grid_ny"
+              },
+              "pipelinechannel--bucket_data": {
+                "componentInputParameter": "bucket_data"
+              }
+            }
+          },
+          "taskInfo": {
+            "name": "solve-xt-surface"
+          }
+        },
+        "write-actions-with-threat": {
+          "cachingOptions": {
+            "enableCache": true
+          },
+          "componentRef": {
+            "name": "comp-write-actions-with-threat"
+          },
+          "dependentTasks": [
+            "solve-xt-surface"
+          ],
+          "inputs": {
+            "parameters": {
+              "bq_out_table": {
+                "runtimeValue": {
+                  "constant": "{{$.inputs.parameters['pipelinechannel--project_id']}}.{{$.inputs.parameters['pipelinechannel--bq_dataset']}}.actions_with_threat"
+                }
+              },
+              "gcs_actions": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/processed/actions.parquet"
+                }
+              },
+              "gcs_out_parquet": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/reports/actions_with_threat.parquet"
+                }
+              },
+              "gcs_xt_npy": {
+                "runtimeValue": {
+                  "constant": "gs://{{$.inputs.parameters['pipelinechannel--bucket_data']}}/models/xt.npy"
+                }
+              },
+              "pipelinechannel--bq_dataset": {
+                "componentInputParameter": "bq_dataset"
+              },
+              "pipelinechannel--bucket_data": {
+                "componentInputParameter": "bucket_data"
+              },
+              "pipelinechannel--project_id": {
+                "componentInputParameter": "project_id"
+              }
+            }
+          },
+          "taskInfo": {
+            "name": "write-actions-with-threat"
+          }
+        }
+      }
+    },
+    "inputDefinitions": {
+      "parameters": {
+        "bq_dataset": {
+          "parameterType": "STRING"
+        },
+        "bucket_data": {
+          "parameterType": "STRING"
+        },
+        "bucket_pipe": {
+          "parameterType": "STRING"
+        },
+        "gamma": {
+          "defaultValue": 1.0,
+          "isOptional": true,
+          "parameterType": "NUMBER_DOUBLE"
+        },
+        "grid_nx": {
+          "defaultValue": 12.0,
+          "isOptional": true,
+          "parameterType": "NUMBER_INTEGER"
+        },
+        "grid_ny": {
+          "defaultValue": 8.0,
+          "isOptional": true,
+          "parameterType": "NUMBER_INTEGER"
+        },
+        "project_id": {
+          "parameterType": "STRING"
+        },
+        "region": {
+          "parameterType": "STRING"
+        }
+      }
+    }
+  },
+  "schemaVersion": "2.1.0",
+  "sdkVersion": "kfp-2.5.0"
+}
